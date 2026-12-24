@@ -129,6 +129,17 @@
 	switch_mac_mode = <MAC_MODE_SGMII_PLUS>;
 
 	qcom,port_phyinfo {
+		/*
+		 * MAC0 -> internal GE PHY: not wired to a jack on this board,
+		 * but qca-ssdk identifies the SoC by finding this PHY.
+		 */
+		port@0 {
+			port_id = <1>;
+			mdiobus = <&mdio0>;
+			phy_address = <7>;
+		};
+
+		/* MAC1 -> uniphy --- HSGMII 2.5G --- RTL8367S */
 		port@1 {
 			port_id = <2>;
 			forced-speed = <2500>;
@@ -140,10 +151,20 @@
 &dp2 {
 	status = "okay";
 
+	/*
+	 * The link really runs at 2500 (HSGMII): that is set by forced-speed
+	 * in the ess-switch node above. The kernel's fixed PHY emulation only
+	 * knows 10/100/1000, so 1000 is declared here to get a link-up state.
+	 */
 	fixed-link {
-		speed = <2500>;
+		speed = <1000>;
 		full-duplex;
 	};
+};
+
+/* Unused on this board, but qca-ssdk needs it as its default MDIO bus */
+&mdio0 {
+	status = "okay";
 };
 
 &mdio1 {
