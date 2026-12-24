@@ -40,6 +40,17 @@
 		};
 	};
 
+	/*
+	 * RTL8367S(C): unmanaged 5+2 port switch, initialised by the rtk-gsw
+	 * platform driver (same compatible the stock firmware uses). Ext port 0
+	 * runs HSGMII (2.5G) towards IPQ5018 MAC1.
+	 */
+	rtkgsw: rtkgsw {
+		compatible = "mediatek,rtk-gsw";
+		mediatek,mdio = <&mdio1>;
+		reset-gpios = <&tlmm 39 GPIO_ACTIVE_LOW>;
+	};
+
 	leds {
 		compatible = "gpio-leds";
 
@@ -121,8 +132,7 @@
  * The three RJ45 ports hang off the Realtek switch. MAC0 (internal
  * GE PHY) is not connected to a jack.
  *
- * TEST STAGE: the switch is left exactly as U-Boot configured it
- * (no reset GPIO, no switch driver), so it acts as a plain switch.
+ * The switch itself is brought up by the rtkgsw node above.
  */
 &switch {
 	status = "okay";
@@ -173,7 +183,6 @@
 
 	pinctrl-0 = <&mdio1_pins>;
 	pinctrl-names = "default";
-	/* switch reset is GPIO 39 - intentionally NOT declared at this stage */
 };
 
 &tlmm {
