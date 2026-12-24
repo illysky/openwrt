@@ -29,6 +29,10 @@ ipq50xx_setup_interfaces()
 	yuncore,ax850)
 		ucidef_set_interfaces_lan_wan "lan" "wan"
 		;;
+	tplink,deco-x55-v1)
+		# test stage: Realtek switch unmanaged, all ports behind MAC1
+		ucidef_set_interface_lan "eth0"
+		;;
 	esac
 }
 
