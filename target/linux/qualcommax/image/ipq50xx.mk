@@ -194,7 +194,7 @@ define Device/tplink_deco-x55-v1
 	IMAGE_SIZE := 43008k
 	NAND_SIZE := 128m
 	DEVICE_PACKAGES := ath11k-firmware-ipq5018-qcn6122 \
-		ipq-wifi-tplink_deco-x55-v1 kmod-switch-rtl8367s
+		ipq-wifi-tplink_deco-x55-v1 kmod-switch-rtl8367s swconfig
 endef
 TARGET_DEVICES += tplink_deco-x55-v1
 

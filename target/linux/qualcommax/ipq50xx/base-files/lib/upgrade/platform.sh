@@ -165,6 +165,24 @@ linksys_mx_pre_upgrade() {
 	fi
 }
 
+tplink_deco_x55_ubipart() {
+	# U-Boot passes the booted firmware slot as ubi.mtd=<rootfs|rootfs_1>.
+	# From an initramfs there is no such argument: use the slot that
+	# U-Boot will boot next (tp_boot_idx).
+	local part
+
+	part="$(sed -n 's/.*ubi\.mtd=\([^ ]*\).*/\1/p' /proc/cmdline)"
+	if [ -z "$part" ]; then
+		if [ "$(fw_printenv -n tp_boot_idx 2>/dev/null)" = "1" ]; then
+			part="rootfs_1"
+		else
+			part="rootfs"
+		fi
+	fi
+
+	echo "$part"
+}
+
 platform_check_image() {
 	return 0;
 }
@@ -210,6 +228,10 @@ platform_do_upgrade() {
 	linksys,mx6200)
 		linksys_bootconfig_pre_upgrade "$1"
 		remove_oem_ubi_volume ubi_rootfs
+		nand_do_upgrade "$1"
+		;;
+	tplink,deco-x55-v1)
+		CI_UBIPART="$(tplink_deco_x55_ubipart)"
 		nand_do_upgrade "$1"
 		;;
 	xiaomi,ax6000)
