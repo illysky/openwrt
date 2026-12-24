@@ -30,8 +30,9 @@ ipq50xx_setup_interfaces()
 		ucidef_set_interfaces_lan_wan "lan" "wan"
 		;;
 	tplink,deco-x55-v1)
-		# test stage: Realtek switch unmanaged, all ports behind MAC1
-		ucidef_set_interface_lan "eth0"
+		# RTL8367S (swconfig): three jacks on ports 0-2, CPU on EXT port (6)
+		ucidef_add_switch "switch0" \
+			"0:lan" "1:lan" "2:lan" "6u@eth0"
 		;;
 	esac
 }
