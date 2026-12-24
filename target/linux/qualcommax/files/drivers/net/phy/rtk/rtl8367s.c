@@ -164,6 +164,21 @@ static int rtl8367c_get_port_mib_counter(int idx, int port, unsigned long long *
 	return rtk_stat_port_get(rtl8367c_sw_to_phy_port(port), idx, counter);
 }
 
+/*
+ * VLANs that have members, tracked in software. "swconfig show" asks for
+ * the port list of every one of the 4096 VLANs; reading each from the
+ * switch over MDIO takes about 8 s in total, which stalls LuCI. Unused
+ * VLANs are answered from this bitmap instead. VLAN 1 is the hardware
+ * default after reset.
+ */
+static DECLARE_BITMAP(rtl8367c_vlan_used, RTL8367C_NUM_VIDS);
+
+static void rtl8367c_vlan_used_reset(void)
+{
+	bitmap_zero(rtl8367c_vlan_used, RTL8367C_NUM_VIDS);
+	set_bit(1, rtl8367c_vlan_used);
+}
+
 static int rtl8367c_is_vlan_valid(unsigned int vlan)
 {
 	unsigned max = RTL8367C_NUM_VIDS;
@@ -338,6 +353,9 @@ static int rtl8367_sw_get_vlan_info(struct switch_dev *dev,
 	if (!rtl8367c_is_vlan_valid(val->port_vlan))
 		return -EINVAL;
 
+	if (!test_bit(val->port_vlan, rtl8367c_vlan_used))
+		return -EINVAL;
+
 	memset(vlan_buf, '\0', sizeof(vlan_buf));
 
 	err = rtl8367c_get_vlan(val->port_vlan, &vlan);
@@ -374,6 +392,11 @@ static int rtl8367_sw_get_vlan_ports(struct switch_dev *dev, struct switch_val *
 
 	if (!rtl8367c_is_vlan_valid(val->port_vlan))
 		return -EINVAL;
+
+	if (!test_bit(val->port_vlan, rtl8367c_vlan_used)) {
+		val->len = 0;
+		return 0;
+	}
 
 	if(rtl8367c_get_vlan(val->port_vlan, &vlan))
 		return -EINVAL;
@@ -430,8 +453,16 @@ static int rtl8367_sw_set_vlan_ports(struct switch_dev *dev, struct switch_val *
 
 	//pr_info("[%s] vid=%d , mem=%x,untag=%x,fid=%d \n",__func__,val->port_vlan,member,untag,fid);
 
-	return rtl8367c_set_vlan(val->port_vlan, member, untag, fid);
+	err = rtl8367c_set_vlan(val->port_vlan, member, untag, fid);
+	if (err)
+		return err;
 
+	if (member)
+		set_bit(val->port_vlan, rtl8367c_vlan_used);
+	else
+		clear_bit(val->port_vlan, rtl8367c_vlan_used);
+
+	return 0;
 }
 
 
@@ -453,6 +484,8 @@ static int rtl8367_sw_reset_switch(struct switch_dev *dev)
 		(*rtl8367_switch_reset_func)();
 	else
 		printk("rest switch is not supported\n");
+
+	rtl8367c_vlan_used_reset();
 
 	return 0;
 }
@@ -570,6 +603,7 @@ int rtl8367s_swconfig_init(void (*reset_func)(void))
 	dev->cpu_port = RTL8367C_SW_CPU_PORT;
 	dev->ports = RTL8367C_NUM_PORTS;
 	dev->vlans = RTL8367C_NUM_VIDS;
+	rtl8367c_vlan_used_reset();
 	dev->ops = &rtl8367_sw_ops;
 	dev->alias = "RTL8367C";
 	err = register_switch(dev, NULL);
